@@ -7,7 +7,7 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/v/*"]
 
-# Optional: KV namespace to cache cards and enforce the daily limit across requests.
-# [[kv_namespaces]]
-# binding = "CARDS"
-# id = "<your-kv-namespace-id>"
+# KV namespace caches cards and enforces the daily limit across requests.
+[[kv_namespaces]]
+binding = "CARDS"
+id = "f756cf36de6a44b2a80d2524b531ae2b"
