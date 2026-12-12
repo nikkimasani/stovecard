@@ -1,5 +1,5 @@
-const CACHE = 'stovecard-v1';
-const SHELL = ['/', '/style.css', '/app.js', '/vendor/html-to-image.js', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'stovecard-v2';
+const SHELL = ['/', '/style.css', '/app.js', '/vendor/html-to-image.js', '/fonts/cormorant-garamond-latin-500-normal.woff2', '/fonts/inter-latin-400-normal.woff2', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,11 +16,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).catch(() => caches.match('/')));
     return;
   }
+  // network first so a new deploy always shows up; fall back to the cache offline
   e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
+    fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
-    }))
+    }).catch(() => caches.match(req))
   );
 });

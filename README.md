@@ -1,8 +1,8 @@
 # Stovecard
 
-Paste a YouTube cooking video link and get one recipe card: ingredients on the left, steps that combine everything to their left, a serve step at the end. Edit amounts, scale 0.5x to 3x, pick a color theme, save as image or print to PDF. Installable as a PWA.
+Paste a YouTube cooking video link and get one recipe card: ingredients on the left, steps that combine everything to their left, a serve step at the end. Edit amounts, scale 0.5x to 3x, light or dark mode, save as image or print to PDF. Installable as a PWA.
 
-Original code and design. The recipe is read from the video's written description by an AI model, so cards can contain mistakes.
+Original code and design. The recipe is read from the video's description (or its captions when there is no recipe in it) by an AI model, so cards can contain mistakes.
 
 ## How it works
 
@@ -34,5 +34,5 @@ npm run dev     # http://localhost:3000, uses a demo card (MOCK_LLM=1), no keys 
 
 ## Known limits
 
-- Reads the written description only. Videos with no recipe in the description return a friendly error (transcript fallback not built yet).
+- Reads the description first, then falls back to captions. Videos with neither return a friendly error. The captions fallback depends on YouTube allowing the request from the host's servers.
 - Social share previews for `/v/{id}` use the generic site preview.
