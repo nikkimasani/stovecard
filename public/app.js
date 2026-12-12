@@ -90,7 +90,6 @@
     app.innerHTML = `
       <section class="hero">
         <h1>One card for <em>any</em> cooking video.</h1>
-        <p class="sub">Paste a YouTube link and get every ingredient and step on a single page. No pausing, no rewinding.</p>
         <form class="make" id="makeForm">
           <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a YouTube link" aria-label="YouTube link" required>
           <button class="btn" id="makeBtn" type="submit">Make my card</button>
@@ -98,12 +97,7 @@
         <p class="quota" id="quota"></p>
         <div id="msg"></div>
       </section>
-      <section class="steps3" aria-label="How it works">
-        <div><span class="label">01</span><b>Paste a link</b><span class="t">Any public cooking video or Short, in any language.</span></div>
-        <div><span class="label">02</span><b>We read the recipe</b><span class="t">From the written description, or the captions when there is none.</span></div>
-        <div><span class="label">03</span><b>Cook along</b><span class="t">Scale amounts, edit anything, then print or save as an image.</span></div>
-      </section>
-      <h2 class="sec">Recently made</h2>
+      <h2 class="sec">Recent</h2>
       <div class="recent" id="recent"><p class="empty">Loading…</p></div>`;
 
     $('#makeForm').addEventListener('submit', async (e) => {
@@ -113,14 +107,14 @@
     const [st, rc] = await Promise.all([api('/api/status'), api('/api/recent')]);
     if (st.ok) {
       const q = $('#quota');
-      if (q) q.textContent = st.data.configured === false ? 'The recipe reader is not set up on this server yet.' : `You can make ${st.data.remaining} more card${st.data.remaining === 1 ? '' : 's'} in the next 24 hours.`;
+      if (q) q.textContent = st.data.configured === false ? 'Not set up yet' : `${st.data.remaining} of ${st.data.limit || 5} cards left today`;
     }
     const box = $('#recent');
     if (!box) return;
     const list = (rc.ok && rc.data.cards) || [];
     box.innerHTML = list.length
       ? list.map((c) => `<a class="rc" href="/v/${esc(c.id)}" data-link><img loading="lazy" src="${esc(c.thumb)}" alt=""><b>${esc(c.title)}</b><small>${esc(c.channel)}</small></a>`).join('')
-      : '<p class="empty">No cards yet. Yours will be the first.</p>';
+      : '<p class="empty">No cards yet.</p>';
   }
 
   async function make(link, btn, msgBox) {
