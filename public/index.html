@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stovecard: one card for any cooking video</title>
+  <meta name="description" content="Paste a YouTube cooking video and get one recipe card with every ingredient and step, so you can cook without replaying the video.">
+  <meta name="theme-color" content="#f6efe0">
+  <meta property="og:title" content="Stovecard">
+  <meta property="og:description" content="Turn any YouTube cooking video into one recipe card.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" data-link><span class="brand-mark" aria-hidden="true"></span>Stovecard</a>
+    <nav class="top-tools" id="topTools" hidden>
+      <label class="sr" for="themeSel">Card color</label>
+      <select id="themeSel" aria-label="Card color">
+        <option value="paper">Paper</option>
+        <option value="sage">Sage</option>
+        <option value="rose">Rose</option>
+        <option value="ocean">Ocean</option>
+        <option value="ink">Ink saver</option>
+      </select>
+      <button id="modeBtn" class="ghost" type="button" aria-label="Toggle dark mode">Dark</button>
+    </nav>
+  </header>
+
+  <main id="app"></main>
+
+  <footer class="foot">
+    <p class="foot-big">Made for cooking, <em>not for pausing.</em></p>
+    <p>Every card links back to the original video. Please watch it and support the creator.</p>
+    <p>Cards are written by AI from the video description and can contain mistakes. Check amounts before you cook. Starred amounts are estimates.</p>
+    <p>The ingredient-first layout is a nod to the long tradition of recipes that show ingredients beside the steps that use them.</p>
+  </footer>
+
+  <script src="/vendor/html-to-image.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

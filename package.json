@@ -1,0 +1,17 @@
+{
+  "name": "stovecard",
+  "version": "1.0.0",
+  "description": "Turn any YouTube cooking video into one recipe card.",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "dev": "MOCK_LLM=1 node dev.mjs",
+    "start": "node dev.mjs"
+  },
+  "dependencies": {
+    "html-to-image": "^1.11.13"
+  },
+  "type": "module",
+  "private": true
+}

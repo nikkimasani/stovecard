@@ -1,0 +1,9 @@
+name = "stovecard"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "public"
+
+# Create a KV namespace (wrangler kv namespace create CARDS) and paste its id here
+# to cache cards and enforce the daily limit across requests.
+# [[kv_namespaces]]
+# binding = "CARDS"
+# id = "<your-kv-namespace-id>"
