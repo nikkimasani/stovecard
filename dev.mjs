@@ -2,7 +2,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { handle } from './lib/core.js';
+import { handle, renderCardPage } from './lib/core.js';
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 const port = process.env.PORT || 3000;
@@ -16,7 +16,11 @@ http.createServer(async (req, res) => {
     return res.end(Buffer.from(await out.arrayBuffer()));
   }
   let p = url.pathname;
-  if (p.startsWith('/v/')) p = '/index.html';
+  if (p.startsWith('/v/')) {
+    const out = await renderCardPage(new Request(url), process.env, await readFile('public/index.html', 'utf8'));
+    res.writeHead(200, { 'content-type': 'text/html' });
+    return res.end(await out.text());
+  }
   if (p === '/') p = '/index.html';
   try {
     const file = join('public', normalize(p).replace(/^(\.\.[/\\])+/, ''));

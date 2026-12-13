@@ -92,6 +92,19 @@ h2.sec { font: 500 clamp(1.7rem, 4vw, 2.3rem)/1.1 var(--serif); margin: clamp(56
 .step.serve { background: var(--tint); }
 .foot-note { color: var(--muted); font-size: .82rem; margin: 18px 0 0; }
 
+/* check-offs */
+[data-done] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body.editing [data-done] { cursor: text; }
+.ing.done, li.done { text-decoration: line-through; text-decoration-thickness: 1px; opacity: .5; }
+.step.done, .sstep.done { opacity: .55; }
+.step.done h3, .sstep.done h3 { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* paste form */
+.link.inline { padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 3px; margin-left: 6px; letter-spacing: .08em; }
+.paste { max-width: 620px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 10px; }
+.paste textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--surface); font-size: 16px; line-height: 1.5; resize: vertical; }
+.paste textarea:focus { outline: none; border-color: var(--ink); }
+
 /* phones and narrow tablets: one linear recipe */
 .stack { display: flex; flex-direction: column; }
 .sstep { padding: 22px 0; border-top: 1px solid var(--line); }
@@ -136,5 +149,6 @@ body.editing [contenteditable="true"] { outline: 1px dashed var(--wood); outline
   .sheet { border: 0; padding: 0; overflow: visible; }
   main { padding: 0; max-width: none; }
   .step, .sstep { break-inside: avoid; }
+  .done, .done * { text-decoration: none !important; opacity: 1 !important; }
   @page { margin: 12mm; }
 }

@@ -97,8 +97,12 @@
         <p class="quota" id="quota"></p>
         <div id="msg"></div>
       </section>
+      <div id="mine"></div>
       <h2 class="sec">Recent</h2>
       <div class="recent" id="recent"><p class="empty">Loading…</p></div>`;
+    const mine = store.get('sc:mine', []);
+    const tile = (c) => `<a class="rc" href="/v/${esc(c.id)}" data-link><img loading="lazy" src="${esc(c.thumb)}" alt=""><b>${esc(c.title)}</b><small>${esc(c.channel)}</small></a>`;
+    if (mine.length) $('#mine').innerHTML = `<h2 class="sec">Your cards</h2><div class="recent">${mine.map(tile).join('')}</div>`;
 
     $('#makeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -111,20 +115,35 @@
     }
     const box = $('#recent');
     if (!box) return;
-    const list = (rc.ok && rc.data.cards) || [];
-    box.innerHTML = list.length
-      ? list.map((c) => `<a class="rc" href="/v/${esc(c.id)}" data-link><img loading="lazy" src="${esc(c.thumb)}" alt=""><b>${esc(c.title)}</b><small>${esc(c.channel)}</small></a>`).join('')
-      : '<p class="empty">No cards yet.</p>';
+    const have = new Set(mine.map((c) => c.id));
+    const list = ((rc.ok && rc.data.cards) || []).filter((c) => !have.has(c.id));
+    if (!list.length) { box.previousElementSibling.hidden = true; box.hidden = true; return; }
+    box.innerHTML = list.map(tile).join('');
   }
 
-  async function make(link, btn, msgBox) {
+  async function make(link, btn, msgBox, text) {
     msgBox.innerHTML = '';
     const label = btn.textContent;
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Reading…';
-    const r = await api('/api/card', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: link }) });
+    const r = await api('/api/card', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: link, text }) });
     btn.disabled = false; btn.textContent = label;
-    if (r.ok && r.data.card) { go('/v/' + r.data.card.id); return; }
-    msgBox.innerHTML = `<div class="msg" role="alert">${esc(r.data.message || 'Something went wrong. Please try again.')}</div>`;
+    if (r.ok && r.data.card) { remember(r.data.card); go('/v/' + r.data.card.id); return; }
+    const canPaste = r.data && r.data.paste;
+    msgBox.innerHTML = `<div class="msg" role="alert">${esc(r.data.message || 'Something went wrong. Please try again.')}${canPaste ? ' <button class="link inline" id="pasteOpen" type="button">Paste the recipe instead</button>' : ''}</div>`;
+    if (canPaste) {
+      $('#pasteOpen').addEventListener('click', () => {
+        msgBox.innerHTML = `<form class="paste" id="pasteForm"><textarea id="pasteText" rows="7" placeholder="Paste the recipe text" aria-label="Recipe text" required></textarea><button class="btn" type="submit">Make my card</button></form>`;
+        $('#pasteText').focus();
+        $('#pasteForm').addEventListener('submit', (ev) => { ev.preventDefault(); make(link, ev.submitter || $('#pasteForm button'), msgBox, $('#pasteText').value); });
+      });
+    }
+  }
+
+  // cards this browser has made or opened
+  function remember(c) {
+    const list = store.get('sc:mine', []).filter((x) => x.id !== c.id);
+    list.unshift({ id: c.id, title: c.title, channel: c.channel, thumb: c.thumb });
+    store.set('sc:mine', list.slice(0, 30));
   }
 
   // per-card edits live in this browser only
@@ -139,6 +158,10 @@
       return;
     }
     const card = r.data.card;
+    remember(card);
+    const doneKey = 'sc:done:' + id;
+    const done = new Set(store.get(doneKey, []));
+    const dc = (k) => (done.has(k) ? ' done' : '');
     const saved = store.get(editKey(id), null);
     if (saved) { card.ingredients = saved.ingredients || card.ingredients; card.steps = saved.steps || card.steps; }
     document.title = card.title + ' · Stovecard';
@@ -155,11 +178,11 @@
       const placed = layout(card);
       const cols = Math.max(...placed.map((p) => p.col));
       const rows = card.ingredients.length;
-      const ings = card.ingredients.map((g, i) => `<div class="ing" style="grid-column:1;grid-row:${i + 1}">${ingHtml(g, i)}</div>`).join('');
+      const ings = card.ingredients.map((g, i) => `<div class="ing${dc('i' + i)}" data-done="i${i}" style="grid-column:1;grid-row:${i + 1}">${ingHtml(g, i)}</div>`).join('');
       const steps = card.steps.map((s, i) => {
         const p = placed[i];
         const serve = i === card.steps.length - 1;
-        return `<div class="step${serve ? ' serve' : ''}" style="grid-column:${p.col + 1};grid-row:${p.lo + 1} / ${p.hi + 2}"><span class="n">Step ${i + 1}</span><h3>${stepText(s, i)}</h3><p>${stepBody(s, i)}</p></div>`;
+        return `<div class="step${serve ? ' serve' : ''}${dc('s' + i)}" data-done="s${i}" style="grid-column:${p.col + 1};grid-row:${p.lo + 1} / ${p.hi + 2}"><span class="n">Step ${i + 1}</span><h3>${stepText(s, i)}</h3><p>${stepBody(s, i)}</p></div>`;
       }).join('');
       return `<div class="grid" style="grid-template-columns:minmax(200px,260px) repeat(${cols}, minmax(190px,1fr));grid-template-rows:repeat(${rows},auto)">${ings}${steps}</div>`;
     }
@@ -168,12 +191,12 @@
       const used = new Set();
       card.steps.forEach((s) => (s.uses || []).forEach((k) => used.add(k)));
       const blocks = card.steps.map((s, i) => {
-        const li = (s.uses || []).map((k) => `<li>${ingHtml(card.ingredients[k], k)}</li>`).join('');
+        const li = (s.uses || []).map((k) => `<li class="${dc('i' + k).trim()}" data-done="i${k}">${ingHtml(card.ingredients[k], k)}</li>`).join('');
         const comb = (s.after || []).length ? `<p class="comb">Combine ${(() => { const n = s.after.map((j) => j + 1); return n.length === 1 ? 'step ' + n[0] : 'steps ' + n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; })()}</p>` : '';
-        return `<section class="sstep"><span class="n">Step ${i + 1}</span><h3>${stepText(s, i)}</h3>${comb}${li ? `<ul>${li}</ul>` : ''}<p>${stepBody(s, i)}</p></section>`;
+        return `<section class="sstep${dc('s' + i)}" data-done="s${i}"><span class="n">Step ${i + 1}</span><h3>${stepText(s, i)}</h3>${comb}${li ? `<ul>${li}</ul>` : ''}<p>${stepBody(s, i)}</p></section>`;
       }).join('');
       const rest = card.ingredients.map((g, i) => [g, i]).filter(([, i]) => !used.has(i));
-      const extra = rest.length ? `<section class="sstep"><span class="n">Also needed</span><ul>${rest.map(([g, i]) => `<li>${ingHtml(g, i)}</li>`).join('')}</ul></section>` : '';
+      const extra = rest.length ? `<section class="sstep"><span class="n">Also needed</span><ul>${rest.map(([g, i]) => `<li class="${dc('i' + i).trim()}" data-done="i${i}">${ingHtml(g, i)}</li>`).join('')}</ul></section>` : '';
       return `<div class="stack">${blocks}${extra}</div>`;
     }
 
@@ -191,7 +214,7 @@
         </div>
         <div class="sheet" id="sheet">${narrow.matches ? sheetStack() : sheetGrid()}
           ${hasEst ? '<p class="foot-note">* Estimated amount, not stated in the video. Adjust to taste.</p>' : ''}</div>
-        <p class="src"><a class="btn alt" href="${esc(card.url)}" target="_blank" rel="noopener">Watch the original video</a><a class="btn alt" href="/" data-link>Make another card</a></p>`;
+        <p class="src"><a class="btn alt" href="${esc(card.url)}" target="_blank" rel="noopener">Watch the original video</a><a class="btn alt" href="/" data-link>Make another card</a>${done.size ? '<button class="btn alt" id="clearBtn" type="button">Clear checks</button>' : ''}</p>`;
     }
     const onResize = () => { if (!editing) draw(); };
     narrow.addEventListener('change', onResize);
@@ -203,6 +226,17 @@
       if (sc) { scale = Number(sc.dataset.scale); draw(); return; }
       if (e.target.closest('#editBtn')) { editing = !editing; document.body.classList.toggle('editing', editing); draw(); return; }
       if (e.target.closest('#pdfBtn')) { window.print(); return; }
+      if (e.target.closest('#clearBtn')) { done.clear(); store.set(doneKey, []); draw(); return; }
+      const dn = !editing && !e.target.closest('a, button') && e.target.closest('[data-done]');
+      if (dn) {
+        const k = dn.dataset.done;
+        if (done.has(k)) done.delete(k); else done.add(k);
+        store.set(doneKey, [...done]);
+        const clear = !!$('#clearBtn');
+        document.querySelectorAll('[data-done="' + k + '"]').forEach((el) => el.classList.toggle('done', done.has(k)));
+        if (clear !== done.size > 0) draw();
+        return;
+      }
       if (e.target.closest('#imgBtn')) saveImage();
     }
     function onEdit(e) {
@@ -233,8 +267,13 @@
       } catch { alert('Could not save the image. Use Print / PDF instead.'); }
       btn.disabled = false;
     }
+    // keep the screen on while cooking
+    let lock = null;
+    const keepAwake = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch { /* not allowed */ } };
+    document.addEventListener('visibilitychange', keepAwake);
+    keepAwake();
     // remove listeners when navigating away
-    const off = () => { narrow.removeEventListener('change', onResize); app.removeEventListener('click', onClick); app.removeEventListener('focusout', onEdit); document.body.classList.remove('editing'); };
+    const off = () => { document.removeEventListener('visibilitychange', keepAwake); if (lock) lock.release().catch(() => {}); lock = null; narrow.removeEventListener('change', onResize); app.removeEventListener('click', onClick); app.removeEventListener('focusout', onEdit); document.body.classList.remove('editing'); };
     renderCard.off = off;
     draw();
   }

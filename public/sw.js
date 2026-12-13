@@ -1,4 +1,4 @@
-const CACHE = 'stovecard-v2';
+const CACHE = 'stovecard-v3';
 const SHELL = ['/', '/style.css', '/app.js', '/vendor/html-to-image.js', '/fonts/cormorant-garamond-latin-500-normal.woff2', '/fonts/inter-latin-400-normal.woff2', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
