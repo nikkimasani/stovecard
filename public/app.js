@@ -154,12 +154,12 @@
       return;
     }
     const card = r.data.card;
-    remember(card);
     const doneKey = 'sc:done:' + id;
     const done = new Set(store.get(doneKey, []));
     const dc = (k) => (done.has(k) ? ' done' : '');
     const saved = store.get(editKey(id), null);
-    if (saved) { card.ingredients = saved.ingredients || card.ingredients; card.steps = saved.steps || card.steps; }
+    if (saved) { card.ingredients = saved.ingredients || card.ingredients; card.steps = saved.steps || card.steps; if (saved.title) card.title = saved.title; }
+    remember(card);
     document.title = card.title + ' · Stovecard';
     let scale = 1, editing = false;
 
@@ -200,7 +200,7 @@
       const hasEst = card.ingredients.some((g) => g.estimated);
       app.innerHTML = `
         <div class="card-head">
-          <div><span class="label">${esc(card.channel)}${card.serves ? ' · Serves ' + Math.round(card.serves * scale) : ''}</span><h1>${esc(card.title)}</h1></div>
+          <div><span class="label">${esc(card.channel)}${card.serves ? ' · Serves ' + Math.round(card.serves * scale) : ''}</span><h1 data-k="title" data-i="0" contenteditable="${editing}">${esc(card.title)}</h1></div>
           <div class="tools">
             <div class="seg" role="group" aria-label="Scale amounts">${[0.5, 1, 2, 3].map((x) => `<button type="button" data-scale="${x}" aria-pressed="${x === scale}">${x === 0.5 ? '½' : x}×</button>`).join('')}</div>
             <button class="btn alt" id="editBtn" type="button">${editing ? 'Done' : 'Edit'}</button>
@@ -246,9 +246,13 @@
         else if (!Number.isNaN(n)) { card.ingredients[i].amount = n / scale; card.ingredients[i].estimated = false; }
       } else if (k === 'unit') card.ingredients[i].unit = v;
       else if (k === 'name') card.ingredients[i].name = v;
-      else if (k === 'stitle') card.steps[i].title = v;
+      else if (k === 'title') {
+        if (!v) return;
+        card.title = v; document.title = v + ' · Stovecard';
+        store.set('sc:mine', store.get('sc:mine', []).map((x) => (x.id === id ? { ...x, title: v } : x)));
+      } else if (k === 'stitle') card.steps[i].title = v;
       else if (k === 'stext') card.steps[i].text = v;
-      store.set(editKey(id), { ingredients: card.ingredients, steps: card.steps });
+      store.set(editKey(id), { title: card.title, ingredients: card.ingredients, steps: card.steps });
     }
     async function saveImage() {
       const btn = $('#imgBtn');
