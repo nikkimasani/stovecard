@@ -129,14 +129,10 @@
     btn.disabled = false; btn.textContent = label;
     if (r.ok && r.data.card) { remember(r.data.card); go('/v/' + r.data.card.id); return; }
     const canPaste = r.data && r.data.paste;
-    msgBox.innerHTML = `<div class="msg" role="alert">${esc(r.data.message || 'Something went wrong. Please try again.')}${canPaste ? ' <button class="link inline" id="pasteOpen" type="button">Paste the recipe instead</button>' : ''}</div>`;
-    if (canPaste) {
-      $('#pasteOpen').addEventListener('click', () => {
-        msgBox.innerHTML = `<form class="paste" id="pasteForm"><textarea id="pasteText" rows="7" placeholder="Paste the recipe text" aria-label="Recipe text" required></textarea><button class="btn" type="submit">Make my card</button></form>`;
-        $('#pasteText').focus();
-        $('#pasteForm').addEventListener('submit', (ev) => { ev.preventDefault(); make(link, ev.submitter || $('#pasteForm button'), msgBox, $('#pasteText').value); });
-      });
-    }
+    const note = `<div class="msg" role="alert">${esc(r.data.message || 'Something went wrong. Please try again.')}</div>`;
+    if (!canPaste) { msgBox.innerHTML = note; return; }
+    msgBox.innerHTML = note + `<form class="paste" id="pasteForm"><textarea id="pasteText" rows="7" placeholder="Paste the recipe from the video's description or comments" aria-label="Recipe text" required></textarea><button class="btn" type="submit">Make my card</button></form>`;
+    $('#pasteForm').addEventListener('submit', (ev) => { ev.preventDefault(); make(link, $('#pasteForm button'), msgBox, $('#pasteText').value); });
   }
 
   // cards this browser has made or opened
