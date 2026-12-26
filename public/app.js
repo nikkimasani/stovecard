@@ -68,8 +68,11 @@
     const m = location.pathname.match(/^\/v\/([\w-]{11})\/?$/);
     return m ? { name: 'card', id: m[1] } : { name: 'home' };
   };
+  // Cards and the daily limit are stored by the Cloudflare copy, so both addresses share them.
+  const API = location.hostname === 'stovecard.vercel.app' ? 'https://stovecard-cloudflare.nikkimasani.workers.dev' : '';
   async function api(path, opts) {
-    const r = await fetch(path, opts);
+    let r;
+    try { r = await fetch(API + path, opts); } catch { return { ok: false, status: 0, data: { message: 'No connection. Please try again.' } }; }
     let data = {};
     try { data = await r.json(); } catch { /* empty */ }
     return { ok: r.ok, status: r.status, data };

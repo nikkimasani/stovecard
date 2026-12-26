@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "MOCK_LLM=1 node dev.mjs",
-    "start": "node dev.mjs"
+    "start": "node dev.mjs",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "html-to-image": "^1.11.13"
