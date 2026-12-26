@@ -66,7 +66,8 @@
   // ---------- views ----------
   const route = () => {
     const m = location.pathname.match(/^\/v\/([\w-]{11})\/?$/);
-    return m ? { name: 'card', id: m[1] } : { name: 'home' };
+    if (m) return { name: 'card', id: m[1] };
+    return new URLSearchParams(location.search).has('groceries') ? { name: 'groceries' } : { name: 'home' };
   };
   // Cards and the daily limit are stored by the Cloudflare copy, so both addresses share them.
   const API = location.hostname === 'stovecard.vercel.app' ? 'https://stovecard-cloudflare.nikkimasani.workers.dev' : '';
@@ -88,11 +89,74 @@
     ['Fettuccine Alfredo', 'https://www.youtube.com/watch?v=LPPcNPdq_j4'],
   ];
 
+  // ---------- grocery list: kept on this device, one entry per recipe so re-adding replaces instead of doubling ----------
+  const groceries = {
+    get: () => ({ recipes: {}, extra: [], got: {}, ...store.get('sc:groceries', {}) }),
+    set(g) { store.set('sc:groceries', g); groceries.badge(); },
+    // "Onions" and "onion" are the same thing in a shop
+    key: (name, unit) => name.toLowerCase().replace(/\(.*?\)/g, '').split(',')[0].trim().replace(/([^s])s$/, '$1') + '|' + String(unit || '').toLowerCase().replace(/s$/, ''),
+    merged(g) {
+      const map = new Map();
+      for (const rec of Object.values(g.recipes)) for (const it of rec.items) {
+        const k = groceries.key(it.name, it.unit), m = map.get(k) || { k, name: it.name, unit: it.unit, amount: null, from: [] };
+        if (it.amount != null) m.amount = (m.amount || 0) + it.amount;
+        if (!m.from.includes(rec.title)) m.from.push(rec.title);
+        map.set(k, m);
+      }
+      for (const name of g.extra) { const k = groceries.key(name, ''); if (!map.has(k)) map.set(k, { k, name, unit: '', amount: null, from: [], extra: name }); }
+      return [...map.values()];
+    },
+    line: (m) => [m.amount == null ? '' : fmt(m.amount), m.unit, m.name].filter(Boolean).join(' '),
+    badge() {
+      const g = groceries.get(), n = groceries.merged(g).filter((m) => !g.got[m.k]).length;
+      $('#listBtn').textContent = n ? `Groceries (${n})` : 'Groceries';
+    },
+  };
+
+  function renderGroceries() {
+    document.title = 'Groceries · Stovecard';
+    const draw = (focus) => {
+      const g = groceries.get(), all = groceries.merged(g), left = all.filter((m) => !g.got[m.k]), recs = Object.entries(g.recipes);
+      const many = recs.length > 1;
+      app.innerHTML = `<section class="gro">
+        <h1>Groceries</h1>
+        ${recs.length ? `<p class="gro-from">For ${recs.map(([id, x]) => `<span><a href="/v/${esc(id)}" data-link>${esc(x.title)}</a><button type="button" data-drop="${esc(id)}" aria-label="Remove ${esc(x.title)} from the list">Remove</button></span>`).join('')}</p>` : ''}
+        ${all.length ? `<ul class="gro-list">${[...left, ...all.filter((m) => g.got[m.k])].map((m) => `<li><label class="${g.got[m.k] ? 'done' : ''}"><input type="checkbox" data-got="${esc(m.k)}" ${g.got[m.k] ? 'checked' : ''}><span class="amt">${esc([m.amount == null ? '' : fmt(m.amount), m.unit].filter(Boolean).join(' '))}</span><span>${esc(m.name)}${many && m.from.length ? `<small>${esc(m.from.join(', '))}</small>` : ''}</span></label></li>`).join('')}</ul>`
+          : '<p class="empty gro-empty">Open a recipe card and tap “Add to groceries”. Add a second recipe and matching ingredients are combined.</p>'}
+        <form class="make gro-add" id="addForm"><input id="addItem" type="text" placeholder="Add something else" aria-label="Add an item" maxlength="80" autocomplete="off"><button class="btn alt" type="submit">Add</button></form>
+        ${all.length ? `<div class="src"><button class="btn" id="sendList" type="button">${navigator.share ? 'Send list' : 'Copy list'}</button>${left.length < all.length ? '<button class="btn alt" id="clearGot" type="button">Clear what I have</button>' : ''}<button class="btn alt" id="emptyList" type="button">Start over</button></div><p class="quota" id="listMsg" role="status"></p>` : ''}
+      </section>`;
+      if (focus) $('#addItem').focus();
+    };
+    const onClick = async (e) => {
+      const g = groceries.get(), t = e.target;
+      if (t.dataset.drop) { delete g.recipes[t.dataset.drop]; groceries.set(g); draw(); }
+      else if (t.id === 'clearGot') {
+        const got = g.got; Object.values(g.recipes).forEach((x) => { x.items = x.items.filter((it) => !got[groceries.key(it.name, it.unit)]); });
+        g.extra = g.extra.filter((n) => !got[groceries.key(n, '')]); g.got = {};
+        Object.keys(g.recipes).forEach((id) => { if (!g.recipes[id].items.length) delete g.recipes[id]; });
+        groceries.set(g); draw();
+      } else if (t.id === 'emptyList') { if (t.dataset.sure) { groceries.set({ recipes: {}, extra: [], got: {} }); draw(); } else { t.dataset.sure = '1'; t.textContent = 'Tap again to clear the list'; } }
+      else if (t.id === 'sendList') {
+        const text = groceries.merged(g).filter((m) => !g.got[m.k]).map(groceries.line).join('\n');
+        const say = (m) => { const p = $('#listMsg'); if (p) p.textContent = m; };
+        if (!text) return say('Everything is ticked off.');
+        if (navigator.share) { try { await navigator.share({ title: 'Groceries', text }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+        try { await navigator.clipboard.writeText(text); say('List copied.'); } catch { say('Copying isn’t allowed here. Open Stovecard in its own tab and try again.'); }
+      }
+    };
+    const onChange = (e) => { const k = e.target.dataset.got; if (!k) return; const g = groceries.get(); if (e.target.checked) g.got[k] = true; else delete g.got[k]; groceries.set(g); draw(); };
+    const onSubmit = (e) => { if (e.target.id !== 'addForm') return; e.preventDefault(); const v = $('#addItem').value.trim(); if (!v) return; const g = groceries.get(); g.extra = [...g.extra.filter((x) => x !== v), v]; delete g.got[groceries.key(v, '')]; groceries.set(g); draw(true); };
+    app.addEventListener('click', onClick); app.addEventListener('change', onChange); app.addEventListener('submit', onSubmit);
+    renderCard.off = () => { app.removeEventListener('click', onClick); app.removeEventListener('change', onChange); app.removeEventListener('submit', onSubmit); };
+    draw();
+  }
+
   async function renderHome() {
     document.title = 'Stovecard: one card for any cooking video';
     app.innerHTML = `
       <section class="hero">
-        <h1>One card for <em>any</em> cooking video.</h1>
+        <h1>One card for any cooking video.</h1>
         <form class="make" id="makeForm">
           <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a YouTube link" aria-label="YouTube link" required>
           <button class="btn" id="makeBtn" type="submit">Make my card</button>
@@ -206,6 +270,7 @@
           <div><span class="label">${esc(card.channel)}${card.serves ? ' · Serves ' + Math.round(card.serves * scale) : ''}</span><h1 data-k="title" data-i="0" contenteditable="${editing}">${esc(card.title)}</h1></div>
           <div class="tools">
             <div class="seg" role="group" aria-label="Scale amounts">${[0.5, 1, 2, 3].map((x) => `<button type="button" data-scale="${x}" aria-pressed="${x === scale}">${x === 0.5 ? '½' : x}×</button>`).join('')}</div>
+            <button class="btn" id="groBtn" type="button">${groceries.get().recipes[id] ? 'Update groceries' : 'Add to groceries'}</button>
             <button class="btn alt" id="editBtn" type="button">${editing ? 'Done' : 'Edit'}</button>
             <button class="btn alt" id="imgBtn" type="button">Save image</button>
             <button class="btn alt" id="pdfBtn" type="button">Print / PDF</button>
@@ -224,6 +289,12 @@
       const sc = e.target.closest('[data-scale]');
       if (sc) { scale = Number(sc.dataset.scale); draw(); return; }
       if (e.target.closest('#editBtn')) { editing = !editing; document.body.classList.toggle('editing', editing); draw(); return; }
+      if (e.target.closest('#groBtn')) {
+        const g = groceries.get();
+        g.recipes[id] = { title: card.title, items: card.ingredients.map((x) => ({ name: x.name, unit: x.unit || '', amount: x.amount == null ? null : x.amount * scale })) };
+        card.ingredients.forEach((x) => { delete g.got[groceries.key(x.name, x.unit)]; });
+        groceries.set(g); go('/?groceries'); return;
+      }
       if (e.target.closest('#pdfBtn')) { window.print(); return; }
       if (e.target.closest('#clearBtn')) { done.clear(); store.set(doneKey, []); draw(); return; }
       const dn = !editing && !e.target.closest('a, button') && e.target.closest('[data-done]');
@@ -284,7 +355,8 @@
   function render() {
     if (renderCard.off) { renderCard.off(); renderCard.off = null; }
     const r = route();
-    if (r.name === 'card') renderCard(r.id); else renderHome();
+    groceries.badge();
+    if (r.name === 'card') renderCard(r.id); else if (r.name === 'groceries') renderGroceries(); else renderHome();
   }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

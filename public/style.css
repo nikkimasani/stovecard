@@ -26,9 +26,10 @@ button, input { font: inherit; color: inherit; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); }
 .brand { font: 600 1.05rem/1 var(--serif); letter-spacing: .26em; text-transform: uppercase; text-decoration: none; }
-.top-tools { display: flex; gap: 8px; align-items: center; }
+.top-tools { display: flex; gap: 16px; align-items: center; }
 .link { background: none; border: 0; padding: 10px 4px; min-height: 44px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .link:hover { color: var(--ink); }
+a.link { display: inline-flex; align-items: center; text-decoration: none; }
 
 main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(20px, 4vw, 48px) clamp(40px, 7vw, 96px); }
 
@@ -99,6 +100,22 @@ body.editing [data-done] { cursor: text; }
 .step.done, .sstep.done { opacity: .55; }
 .step.done h3, .sstep.done h3 { text-decoration: line-through; text-decoration-thickness: 1px; }
 
+/* groceries */
+.gro { max-width: 620px; margin: 0 auto; }
+.gro h1 { font: 500 clamp(2.4rem, 7vw, 3.6rem)/1 var(--serif); margin: 0 0 18px; }
+.gro-from { margin: 0 0 22px; color: var(--muted); }
+.gro-from span { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+.gro-from a { color: var(--ink); text-underline-offset: 3px; }
+.gro-from button { border: 0; background: none; padding: 10px 4px; font-size: .82rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gro-list { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--line); }
+.gro-list label { display: grid; grid-template-columns: 24px minmax(64px, auto) 1fr; gap: 12px; align-items: baseline; min-height: 52px; padding: 13px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.gro-list input { width: 20px; height: 20px; margin: 0; align-self: center; accent-color: var(--wood); }
+.gro-list small { display: block; color: var(--muted); font-size: .82rem; }
+.gro-list .done { opacity: .55; text-decoration: line-through; }
+.gro-add { max-width: none; flex-direction: row; }
+.gro-add .btn { min-height: 50px; width: auto; }
+.gro-empty { text-align: left; margin: 0 0 28px; }
+
 /* paste form */
 .link.inline { padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 3px; margin-left: 6px; letter-spacing: .08em; }
 .paste { max-width: 620px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 10px; }
@@ -134,8 +151,8 @@ body.editing [contenteditable="true"] { outline: 1px dashed var(--wood); outline
   .steps3 div + div { border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
-  .make { flex-direction: column; }
-  .make .btn { width: 100%; }
+  .make:not(.gro-add) { flex-direction: column; }
+  .make:not(.gro-add) .btn { width: 100%; }
   .tools { width: 100%; }
   .tools .btn.alt { flex: 1 1 auto; justify-content: center; }
   .seg { width: 100%; }
